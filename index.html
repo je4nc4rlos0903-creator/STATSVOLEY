@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scout Vôlei - Pro Edition</title>
+    <style>
+        :root { 
+            --bg: #0f172a; 
+            --card: #1e293b; 
+            --accent: #3b82f6; 
+            --win: #16a34a; 
+            --loss: #dc2626; 
+            --text-dim: #94a3b8;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: white; margin: 0; text-align: center; overflow-x: hidden; }
+        .container { padding: 15px; max-width: 800px; margin: auto; }
+        .hidden { display: none !important; }
+        
+        /* Placar */
+        .placar { display: flex; justify-content: space-around; align-items: center; background: var(--card); padding: 15px; border-radius: 15px; margin-bottom: 5px; border: 1px solid #334155; }
+        .score-val { font-size: 2.8em; font-weight: bold; margin: 5px 0; display: block; }
+        
+        /* Quadra */
+        #court { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; margin-top: 15px; }
+        .card { background: var(--card); border-radius: 12px; padding: 10px; border: 1px solid #475569; position: relative; min-height: 125px; }
+
+        /* Banco */
+        .bench-container { background: #111827; padding: 15px; border-radius: 12px; border: 1px dashed #475569; margin-top: 20px; }
+        .bench-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .player-bench { background: #334155; padding: 6px 12px; border-radius: 20px; font-size: 0.8em; }
+
+        /* Botões */
+        button { padding: 10px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:active { transform: scale(0.95); }
+        .btn-main { background: var(--accent); color: white; margin: 8px; width: 85%; max-width: 300px; }
+        .btn-success { background: var(--win); color: white; }
+        .btn-error { background: var(--loss); color: white; }
+        .btn-sub { background: #64748b; color: white; font-size: 0.7em; position: absolute; top: 5px; right: 5px; }
+        .btn-team-list, .btn-game-list { background: #334155; color: white; width: 100%; margin-bottom: 10px; font-size: 1em; border-left: 4px solid var(--accent); text-align: left; }
+
+        /* Seleção de Posição com Feedback Visual (ATUALIZADO) */
+        .pos-selector { display: flex; gap: 5px; justify-content: center; margin: 15px 0; flex-wrap: wrap; }
+        .pos-btn { background: #334155; color: #cbd5e1; border: 2px solid transparent; font-size: 0.75em; padding: 5px 10px; transition: 0.3s; }
+        .pos-btn.active { background: var(--accent); border-color: white; color: white; transform: scale(1.05); }
+
+        /* Tabelas */
+        .stats-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.75em; background: #111827; }
+        .stats-table th { background: #334155; padding: 8px 4px; border: 1px solid #475569; font-size: 1.1em; color: #cbd5e1; }
+        .stats-table td { border: 1px solid #475569; padding: 6px; text-align: center; }
+
+        /* Histórico Estilizado */
+        .game-entry { background: var(--card); border-radius: 10px; margin-bottom: 10px; padding: 10px; border: 1px solid #334155; }
+        .sub-menu-hist { display: flex; gap: 5px; margin: 10px 0; justify-content: center; flex-wrap: wrap; }
+        .btn-opt { background: #475569; color: white; font-size: 0.8em; flex: 1; min-width: 90px; }
+        .btn-opt.active { background: var(--accent); }
+
+        /* Popups */
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 100; }
+        #popup { background: var(--card); padding: 20px; border-radius: 15px; width: 90%; max-width: 400px; }
+        .grid-pop { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+
+        input { padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: white; width: 85%; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="menu">
+        <h1>🏐 Scout Vôlei</h1>
+        <p style="color: var(--text-dim)">PRO EDITION</p>
+        <button class="btn-main" onclick="show('setup-partida')">NOVA PARTIDA</button>
+        <button class="btn-main" onclick="show('gerenciar-times')">MEUS TIMES</button>
+        <button class="btn-main" onclick="show('historico-jogos')">HISTÓRICO</button>
+    </div>
+
+    <div id="gerenciar-times" class="hidden">
+        <button onclick="show('menu')">⬅ Voltar</button>
+        <h2>Meus Times</h2>
+        <div id="lista-times-botoes"></div>
+        <hr style="border: 0.5px solid #334155; margin: 20px 0;">
+        <input type="text" id="novoTimeNome" placeholder="Nome do Novo Time">
+        <button class="btn-success" onclick="tm.criarTime()">+ Criar Novo Time</button>
+    </div>
+
+    <div id="detalhe-time" class="hidden">
+        <button onclick="show('gerenciar-times')">⬅ Voltar para lista</button>
+        <h2 id="titulo-time-foco">Time</h2>
+        <div id="area-gestao-jogadores"></div>
+        <button class="btn-error" style="margin-top: 30px; width: 100%;" id="btn-del-time-total">🗑️ EXCLUIR TIME COMPLETO</button>
+    </div>
+
+    <div id="setup-partida" class="hidden">
+        <button onclick="show('menu')">⬅ Voltar</button>
+        <h2>Nova Partida</h2>
+        <input type="text" id="nomePartidaInput" placeholder="Nome do Jogo (OBRIGATÓRIO)" required>
+        <p>Selecione o seu time:</p>
+        <div id="selecao-time-jogo"></div>
+    </div>
+
+    <div id="app" class="hidden">
+        <div><b id="displayNomeJogo">PARTIDA</b></div>
+        <div class="placar">
+            <div>
+                <small id="nomeTimeA">MEU TIME</small>
+                <span class="score-val" id="scoreA">0</span>
+                <button class="btn-success" onclick="gm.ponto('A', 1)">+</button>
+                <button class="btn-error" onclick="gm.ponto('A', -1)">-</button>
+                <div style="margin-top:10px">Sets: <b id="setA">0</b></div>
+            </div>
+            <div style="font-weight: bold; opacity: 0.3;">VS</div>
+            <div>
+                <small>ADVERSÁRIO</small>
+                <span class="score-val" id="scoreB">0</span>
+                <button class="btn-success" onclick="gm.ponto('B', 1)">+</button>
+                <button class="btn-error" onclick="gm.ponto('B', -1)">-</button>
+                <div style="margin-top:10px">Sets: <b id="setB">0</b></div>
+            </div>
+        </div>
+
+        <button class="btn-main" style="background: #64748b; margin: 10px 0; width: 100%;" onclick="gm.rodar()">🔄 Rodar Posições</button>
+
+        <div id="court"></div>
+
+        <div class="bench-container">
+            <small style="color:var(--text-dim)">RESERVAS</small>
+            <div id="bench" class="bench-grid"></div>
+        </div>
+
+        <div id="real-time-stats-area" style="margin-top: 20px;">
+            <h4 style="margin-bottom: 5px;">📊 Estatísticas Acumuladas</h4>
+            <div id="tabela-tempo-real"></div>
+        </div>
+        
+        <div style="margin-top: 25px;">
+            <button class="btn-main" style="background: var(--loss)" onclick="gm.finalizar()">🏁 Finalizar e Salvar</button>
+        </div>
+    </div>
+
+    <div id="historico-jogos" class="hidden">
+        <button onclick="show('menu')">⬅ Voltar</button>
+        <h2>Histórico de Jogos</h2>
+        <button class="btn-error" style="font-size: 0.75em; margin-bottom: 15px;" onclick="gm.limparHistorico()">Limpar Histórico</button>
+        <div id="lista-historico"></div>
+    </div>
+</div>
+
+<div id="overlay" class="hidden">
+    <div id="popup"></div>
+</div>
+
+<script>
+const st = {
+    save(k, d) { localStorage.setItem(k, JSON.stringify(d)); },
+    get(k) { return JSON.parse(localStorage.getItem(k)) || []; }
+};
+
+function show(id) {
+    document.querySelectorAll('.container > div').forEach(d => d.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    if(id === 'gerenciar-times') tm.renderLista();
+    if(id === 'setup-partida') tm.renderParaJogo();
+    if(id === 'historico-jogos') gm.renderHistorico();
+}
+
+/* GESTÃO DE TIMES */
+const tm = {
+    posSel: "", timeAtualId: null,
+    setPos(p, btn) {
+        this.posSel = p;
+        document.querySelectorAll('.pos-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    },
+    criarTime() {
+        const n = document.getElementById('novoTimeNome').value;
+        if(!n) return alert("Digite o nome do time");
+        let ts = st.get('v_ts');
+        ts.push({ id: Date.now(), nome: n, jogadores: [] });
+        st.save('v_ts', ts);
+        document.getElementById('novoTimeNome').value = "";
+        this.renderLista();
+    },
+    abrirTime(tid) {
+        this.timeAtualId = tid;
+        const t = st.get('v_ts').find(x => x.id === tid);
+        document.getElementById('titulo-time-foco').innerText = t.nome;
+        document.getElementById('btn-del-time-total').onclick = () => {
+            if(confirm("Excluir time completo?")) {
+                let ts = st.get('v_ts').filter(x => x.id !== tid);
+                st.save('v_ts', ts);
+                show('gerenciar-times');
+            }
+        };
+        this.renderJogadores(t);
+        show('detalhe-time');
+    },
+    renderLista() {
+        const r = document.getElementById('lista-times-botoes');
+        let ts = st.get('v_ts');
+        r.innerHTML = ts.map(t => `<button class="btn-team-list" onclick="tm.abrirTime(${t.id})">🛡️ ${t.nome}</button>`).join('') || "<p>Nenhum time criado.</p>";
+    },
+    renderJogadores(t) {
+        const container = document.getElementById('area-gestao-jogadores');
+        container.innerHTML = `
+            <div class="pos-selector">
+                <button class="pos-btn" onclick="tm.setPos('Levantador', this)">Levantador</button>
+                <button class="pos-btn" onclick="tm.setPos('Ponteiro', this)">Ponteiro</button>
+                <button class="pos-btn" onclick="tm.setPos('Central', this)">Central</button>
+                <button class="pos-btn" onclick="tm.setPos('Oposto', this)">Oposto</button>
+                <button class="pos-btn" onclick="tm.setPos('Libero', this)">Libero</button>
+            </div>
+            <button class="btn-success" style="width:100%" onclick="tm.addJogador()">+ Adicionar Jogador</button>
+            <div style="margin-top:20px; text-align:left">
+                ${t.jogadores.map(j => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid #334155; background:#1e293b; margin-bottom:5px; border-radius:8px">
+                        <span>#${j.numero} <b>${j.nome}</b> <br><small style="color:var(--accent)">${j.posicao}</small></span>
+                        <div>
+                            <button onclick="tm.editJog(${j.id})">✏️</button>
+                            <button style="background:var(--loss); color:white" onclick="tm.delJog(${j.id})">🗑️</button>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    },
+    addJogador() {
+        if(!this.posSel) return alert("Selecione uma posição nos botões acima primeiro!");
+        const n = prompt("Nome:"); if(!n) return;
+        const num = prompt("Nº Camisa:", "0");
+        let ts = st.get('v_ts');
+        let t = ts.find(x => x.id === this.timeAtualId);
+        t.jogadores.push({ id: Date.now(), nome: n, numero: num, posicao: this.posSel });
+        st.save('v_ts', ts);
+        this.renderJogadores(t);
+    },
+    editJog(jid) {
+        let ts = st.get('v_ts');
+        let t = ts.find(x => x.id === this.timeAtualId);
+        let j = t.jogadores.find(y => y.id === jid);
+        j.nome = prompt("Novo nome:", j.nome) || j.nome;
+        j.numero = prompt("Novo número:", j.numero) || j.numero;
+        j.posicao = prompt("Nova Posição:", j.posicao) || j.posicao;
+        st.save('v_ts', ts);
+        this.renderJogadores(t);
+    },
+    delJog(jid) {
+        if(!confirm("Excluir jogador?")) return;
+        let ts = st.get('v_ts');
+        let t = ts.find(x => x.id === this.timeAtualId);
+        t.jogadores = t.jogadores.filter(y => y.id !== jid);
+        st.save('v_ts', ts);
+        this.renderJogadores(t);
+    },
+    renderParaJogo() {
+        const c = document.getElementById('selecao-time-jogo');
+        let ts = st.get('v_ts');
+        c.innerHTML = ts.map(t => `<button class="btn-main" onclick="gm.iniciar('${t.nome}', ${t.id})">${t.nome}</button>`).join('') || "<p>Crie um time primeiro.</p>";
+    }
+};
+
+/* MOTOR DO JOGO */
+let jAtivo = null;
+const gm = {
+    iniciar(nomeT, tid) {
+        const nomePartida = document.getElementById('nomePartidaInput').value;
+        if(!nomePartida) return alert("O nome do jogo é obrigatório!");
+
+        let tOrig = st.get('v_ts').find(x => x.id === tid);
+        if(tOrig.jogadores.length < 6) return alert("Mínimo 6 jogadores necessários!");
+        
+        jAtivo = {
+            nomeJogo: nomePartida,
+            nomeTime: nomeT,
+            jogadores: JSON.parse(JSON.stringify(tOrig.jogadores)).map((p, i) => ({
+                ...p, 
+                posQ: i < 6 ? i+1 : 0,
+                setsStats: [this.vazioStats()] 
+            })),
+            sA: 0, sB: 0, setA: 0, setB: 0, setsHist: []
+        };
+        document.getElementById('displayNomeJogo').innerText = nomePartida.toUpperCase();
+        show('app');
+        this.renderQ();
+    },
+
+    vazioStats() {
+        return {
+            acertos: { saqueAce:0, saqueNormal:0, ataque:0, passe:0, defesa:0, levantamento:0, bloqueio:0 },
+            erros: { saque:0, ataque:0, passeFatal:0, passeNormal:0, defesaFatal:0, defesaNormal:0, levantamentoFatal:0, levantamentoNormal:0, bloqueio:0 }
+        };
+    },
+
+    renderQ() {
+        const ct = document.getElementById('court');
+        const bc = document.getElementById('bench');
+        const ordem = [4, 3, 2, 5, 6, 1];
+        ct.innerHTML = "";
+        
+        ordem.forEach(pos => {
+            let p = jAtivo.jogadores.find(x => x.posQ === pos);
+            ct.innerHTML += `
+                <div class="card">
+                    <button class="btn-sub" onclick="gm.abrirSub(${pos})">🔁</button>
+                    <b>${p ? p.nome : 'Vazio'}</b><br>
+                    <small style="color:var(--accent); font-size:0.7em">${p ? p.posicao : 'Pos '+pos}</small><br>
+                    ${p ? `
+                        <div style="margin-top:8px">
+                            <button class="btn-success" onclick="gm.menuAcao(${pos}, 'acerto')">V</button>
+                            <button class="btn-error" onclick="gm.menuAcao(${pos}, 'erro')">X</button>
+                        </div>
+                    ` : ''}
+                </div>`;
+        });
+
+        bc.innerHTML = jAtivo.jogadores.filter(x => x.posQ === 0).map(p => `<div class="player-bench">${p.nome}</div>`).join('');
+        this.atualizarView();
+    },
+
+    atualizarView() {
+        document.getElementById('scoreA').innerText = jAtivo.sA;
+        document.getElementById('scoreB').innerText = jAtivo.sB;
+        document.getElementById('setA').innerText = jAtivo.setA;
+        document.getElementById('setB').innerText = jAtivo.setB;
+        this.renderStatsRealTime();
+    },
+
+    renderStatsRealTime() {
+        const div = document.getElementById('tabela-tempo-real');
+        div.innerHTML = `
+            <table class="stats-table">
+                <tr><th>Nome</th><th>SAQ.</th><th>ATA.</th><th>PAS.</th><th>DEF.</th><th>LEV.</th><th>BLO.</th></tr>
+                ${jAtivo.jogadores.map(p => {
+                    const total = this.somarStats(p.setsStats);
+                    return `<tr>
+                        <td style="text-align:left"><b>${p.nome}</b></td>
+                        <td>${total.acertos.saqueAce + total.acertos.saqueNormal}/${total.erros.saque}</td>
+                        <td>${total.acertos.ataque}/${total.erros.ataque}</td>
+                        <td>${total.acertos.passe}/${total.erros.passeFatal + total.erros.passeNormal}</td>
+                        <td>${total.acertos.defesa}/${total.erros.defesaFatal + total.erros.defesaNormal}</td>
+                        <td>${total.acertos.levantamento}/${total.erros.levantamentoFatal + total.erros.levantamentoNormal}</td>
+                        <td>${total.acertos.bloqueio}/${total.erros.bloqueio}</td>
+                    </tr>`;
+                }).join('')}
+            </table>`;
+    },
+
+    somarStats(setsArray) {
+        let base = this.vazioStats();
+        setsArray.forEach(s => {
+            for(let k in s.acertos) base.acertos[k] += s.acertos[k];
+            for(let k in s.erros) base.erros[k] += s.erros[k];
+        });
+        return base;
+    },
+
+    ponto(time, val) {
+        if(time === 'A') jAtivo.sA = Math.max(0, jAtivo.sA + val);
+        else jAtivo.sB = Math.max(0, jAtivo.sB + val);
+        this.verifSet();
+        this.atualizarView();
+    },
+
+    verifSet() {
+        if((jAtivo.sA >= 25 || jAtivo.sB >= 25) && Math.abs(jAtivo.sA - jAtivo.sB) >= 2) {
+            jAtivo.setsHist.push(`${jAtivo.sA}x${jAtivo.sB}`);
+            if(jAtivo.sA > jAtivo.sB) jAtivo.setA++; else jAtivo.setB++;
+            jAtivo.sA = 0; jAtivo.sB = 0;
+            jAtivo.jogadores.forEach(p => p.setsStats.push(this.vazioStats()));
+            alert("Fim do Set!");
+        }
+    },
+
+    proc(pos, tipo, fund) {
+        let p = jAtivo.jogadores.find(x => x.posQ === pos);
+        let currentSetIdx = jAtivo.setsHist.length;
+        let stats = p.setsStats[currentSetIdx];
+
+        if(tipo === 'acerto') {
+            stats.acertos[fund]++;
+            if(['ataque', 'saqueAce', 'bloqueio'].includes(fund)) this.ponto('A', 1);
+        } else {
+            stats.erros[fund]++;
+            if(!fund.includes('Normal')) this.ponto('B', 1);
+        }
+        this.fechar();
+        this.renderQ();
+    },
+
+    rodar() {
+        jAtivo.jogadores.forEach(p => { if(p.posQ > 0) p.posQ = (p.posQ === 1) ? 6 : p.posQ - 1; });
+        this.renderQ();
+    },
+
+    menuAcao(pos, tipo) {
+        const ov = document.getElementById('overlay');
+        const pop = document.getElementById('popup');
+        ov.classList.remove('hidden');
+        const funds = ['saque', 'ataque', 'passe', 'defesa', 'levantamento', 'bloqueio'];
+        pop.innerHTML = `<h3>${tipo.toUpperCase()}</h3>
+            <div class="grid-pop">${funds.map(f => `<button class="btn-main" style="width:100%" onclick="gm.decidir(${pos}, '${tipo}', '${f}')">${f.toUpperCase()}</button>`).join('')}</div>
+            <button class="btn-main" onclick="gm.fechar()">Voltar</button>`;
+    },
+
+    decidir(pos, tipo, f) {
+        const pop = document.getElementById('popup');
+        if(tipo === 'acerto' && f === 'saque') {
+            pop.innerHTML = `<h3>Tipo de Saque</h3>
+                <button class="btn-main" onclick="gm.proc(${pos}, 'acerto', 'saqueAce')">ACE (Ponto)</button>
+                <button class="btn-main" onclick="gm.proc(${pos}, 'acerto', 'saqueNormal')">DENTRO (Continua)</button>`;
+            return;
+        }
+        if(tipo === 'erro' && ['passe', 'defesa', 'levantamento'].includes(f)) {
+            pop.innerHTML = `<h3>Gravidade do Erro</h3>
+                <button class="btn-main" onclick="gm.proc(${pos}, 'erro', '${f}Fatal')">FATAL (Ponto Adv.)</button>
+                <button class="btn-main" onclick="gm.proc(${pos}, 'erro', '${f}Normal')">ERRO (Continua)</button>`;
+            return;
+        }
+        this.proc(pos, tipo, f);
+    },
+
+    abrirSub(posQ) {
+        const ov = document.getElementById('overlay');
+        const pop = document.getElementById('popup');
+        ov.classList.remove('hidden');
+        let reservas = jAtivo.jogadores.filter(x => x.posQ === 0);
+        pop.innerHTML = `<h3>Substituir Pos. ${posQ}</h3>
+            <div class="grid-pop">
+                ${reservas.map(p => `<button class="btn-main" style="width:100%" onclick="gm.confSub(${posQ}, ${p.id})">${p.nome}</button>`).join('')}
+            </div>
+            <button class="btn-main" style="background:#64748b" onclick="gm.fechar()">Cancelar</button>`;
+    },
+
+    confSub(posQ, idRes) {
+        let saiu = jAtivo.jogadores.find(x => x.posQ === posQ);
+        let entrou = jAtivo.jogadores.find(x => x.id === idRes);
+        if(saiu) saiu.posQ = 0;
+        entrou.posQ = posQ;
+        this.fechar();
+        this.renderQ();
+    },
+
+    fechar() { document.getElementById('overlay').classList.add('hidden'); },
+
+    finalizar() {
+        if(!confirm("Salvar partida?")) return;
+        let h = st.get('v_hist');
+        h.push(jAtivo);
+        st.save('v_hist', h);
+        show('menu');
+    },
+
+    limparHistorico() {
+        if(confirm("Apagar histórico?")) { st.save('v_hist', []); this.renderHistorico(); }
+    },
+
+    renderHistorico() {
+        const l = document.getElementById('lista-historico');
+        let h = st.get('v_hist');
+        if(h.length === 0) { l.innerHTML = "<p>Sem jogos.</p>"; return; }
+        
+        l.innerHTML = h.reverse().map((j, idx) => `
+            <div class="game-entry">
+                <button class="btn-game-list" onclick="document.getElementById('details-${idx}').classList.toggle('hidden')">
+                    📅 ${j.nomeJogo} (${j.setA}x${j.setB})
+                </button>
+                <div id="details-${idx}" class="hidden">
+                    <div class="sub-menu-hist">
+                        <button class="btn-opt" id="btn-set-${idx}" onclick="gm.viewHistType(${idx}, 'set')">Por Set</button>
+                        <button class="btn-opt" id="btn-geral-${idx}" onclick="gm.viewHistType(${idx}, 'geral')">Geral</button>
+                        <button class="btn-opt" id="btn-top3-${idx}" onclick="gm.viewHistType(${idx}, 'top3')">Melhores</button>
+                    </div>
+                    <div id="hist-content-${idx}"></div>
+                </div>
+            </div>
+        `).join('');
+    },
+
+    viewHistType(idx, type) {
+        const h = st.get('v_hist').reverse()[idx];
+        const container = document.getElementById(`hist-content-${idx}`);
+        
+        // Estiliza os botões para mostrar qual está selecionado
+        document.querySelectorAll(`#details-${idx} .btn-opt`).forEach(b => b.classList.remove('active'));
+        document.getElementById(`btn-${type}-${idx}`).classList.add('active');
+
+        if(type === 'geral') {
+            container.innerHTML = this.gerarTabelaHist("Geral", h.jogadores.map(p => ({nome: p.nome, stats: this.somarStats(p.setsStats)})));
+        } else if(type === 'top3') {
+            container.innerHTML = this.gerarTop3(h);
+        } else {
+            let totalSets = h.setsHist.length + (h.sA > 0 || h.sB > 0 ? 1 : 0);
+            let html = "";
+            for(let s=0; s < totalSets; s++) {
+                html += this.gerarTabelaHist(`SET ${s+1}`, h.jogadores.map(p => ({nome: p.nome, stats: p.setsStats[s]})));
+            }
+            container.innerHTML = html;
+        }
+    },
+
+    gerarTabelaHist(titulo, dados) {
+        return `
+            <div style="margin-top:15px">
+                <small><b>${titulo}</b></small>
+                <table class="stats-table">
+                    <tr><th>Nome</th><th>SAQ.</th><th>ATA.</th><th>PAS.</th><th>DEF.</th><th>LEV.</th><th>BLO.</th></tr>
+                    ${dados.map(d => {
+                        const s = d.stats;
+                        if(!s) return "";
+                        return `<tr>
+                            <td style="text-align:left">${d.nome}</td>
+                            <td>${s.acertos.saqueAce + s.acertos.saqueNormal}|${s.erros.saque}</td>
+                            <td>${s.acertos.ataque}|${s.erros.ataque}</td>
+                            <td>${s.acertos.passe}|${s.erros.passeFatal + s.erros.passeNormal}</td>
+                            <td>${s.acertos.defesa}|${s.erros.defesaFatal + s.erros.defesaNormal}</td>
+                            <td>${s.acertos.levantamento}|${s.erros.levantamentoFatal + s.erros.levantamentoNormal}</td>
+                            <td>${s.acertos.bloqueio}|${s.erros.bloqueio}</td>
+                        </tr>`;
+                    }).join('')}
+                </table>
+            </div>`;
+    },
+
+    gerarTop3(jogo) {
+        const calc = (s, f) => {
+            if(!s) return 0;
+            if(f === 'saque') return (s.acertos.saqueAce + s.acertos.saqueNormal) - s.erros.saque;
+            if(f === 'passe') return s.acertos.passe - (s.erros.passeFatal + s.erros.passeNormal);
+            if(f === 'defesa') return s.acertos.defesa - (s.erros.defesaFatal + s.erros.defesaNormal);
+            if(f === 'levantamento') return s.acertos.levantamento - (s.erros.levantamentoFatal + s.erros.levantamentoNormal);
+            if(f === 'ataque') return s.acertos.ataque - s.erros.ataque;
+            if(f === 'bloqueio') return s.acertos.bloqueio - s.erros.bloqueio;
+            return 0;
+        };
+
+        const funds = [
+            { id: 'ataque', n: 'ATAQUE' }, { id: 'bloqueio', n: 'BLOQUEIO' },
+            { id: 'saque', n: 'SAQUE' }, { id: 'passe', n: 'PASSE' },
+            { id: 'defesa', n: 'DEFESA' }, { id: 'levantamento', n: 'LEVANTAMENTO' }
+        ];
+
+        return `<div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px;">
+            ${funds.map(f => {
+                let list = jogo.jogadores.map(p => ({ nome: p.nome, score: calc(this.somarStats(p.setsStats), f.id) }))
+                           .sort((a,b) => b.score - a.score).slice(0,3);
+                
+                return `<div style="background:#111827; padding:10px; border-radius:8px; border:1px solid #334155; text-align:left;">
+                    <small style="color:var(--accent); font-weight:bold;">${f.n}</small>
+                    ${list.map((p,i) => `
+                        <div style="font-size:0.85em; display:flex; justify-content:space-between; border-bottom:1px solid #1e293b; padding:4px 0; ${i===0?'color:#ffd700; font-weight:bold;':''}">
+                            <span>${i+1}º ${p.nome}</span> 
+                            <b>${p.score > 0 ? '+'+p.score : p.score}</b>
+                        </div>`).join('')}
+                </div>`;
+            }).join('')}
+        </div>`;
+    }
+};
+</script>
+</body>
+</html>
